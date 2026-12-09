@@ -62,8 +62,7 @@ export function buildMaterial(product: ExtractedProduct): Material {
     references_fournisseurs: {
       materielelectrique: product.reference,
       rexel: null,
-      sonepar: null,
-      yesss: null,
+      bricodepot: null,
     },
   };
 }

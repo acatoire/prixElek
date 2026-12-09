@@ -136,8 +136,7 @@ export function buildMaterialFromExtracted(opts: {
     references_fournisseurs: {
       materielelectrique: opts.referenceMe || null,
       rexel: null,
-      sonepar: null,
-      yesss: null,
+      bricodepot: null,
     },
   };
 }

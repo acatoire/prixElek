@@ -34,8 +34,7 @@ const MATERIAL: Material = {
   references_fournisseurs: {
     materielelectrique: 'LEG067128',
     rexel: null,
-    sonepar: null,
-    yesss: null,
+    bricodepot: null,
   },
 };
 
@@ -64,8 +63,7 @@ describe('buildMaterial', () => {
   it('sets other suppliers to null', () => {
     const m = buildMaterial(PRODUCT);
     expect(m.references_fournisseurs.rexel).toBeNull();
-    expect(m.references_fournisseurs.sonepar).toBeNull();
-    expect(m.references_fournisseurs.yesss).toBeNull();
+    expect(m.references_fournisseurs.bricodepot).toBeNull();
   });
 });
 

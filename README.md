@@ -151,7 +151,7 @@ For detailed information, refer to the project documentation:
 
 ### Frontend
 
-- **Framework** — React 18 (functional components, hooks)
+- **Framework** — React 19 (functional components, hooks)
 - **UI Components** — [Untitled UI React](https://www.untitledui.com/react) — pre-built Table, Badge, Button, Input, Spinner components
 - **Styling** — TailwindCSS (layout & spacing only)
 - **HTTP Client** — Axios
@@ -163,7 +163,7 @@ For detailed information, refer to the project documentation:
 ### Build & Deployment
 
 - **Bundler** — Vite
-- **Testing** — Vitest + @testing-library/react + MSW (100% coverage enforced)
+- **Testing** — Vitest + @testing-library/react + MSW (coverage thresholds enforced)
 - **Linting** — ESLint + Prettier
 - **Hosting** — Local (`npm run dev`) or any static host
 

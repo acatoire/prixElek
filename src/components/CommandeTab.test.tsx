@@ -900,7 +900,6 @@ describe('CommandeTab', () => {
   it('shows alert with String(err) when a non-Error is thrown during import', () => {
     const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     const importOrder = vi.fn().mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw 'string-error';
     });
     render(

@@ -96,11 +96,9 @@ describe('BricodepotAdapter', () => {
 
   // Fresh adapter before each test — resets throttle state so tests don't wait 10 s each
   beforeEach(() => {
-    // skipSessionSeed: true prevents the homepage fetch from triggering MSW
     const opts: BricodepotConfig = {
       delayBetweenRequestsMs: 0,
       requestTimeoutMs: 5_000,
-      skipSessionSeed: true,
     };
     adapter = new BricodepotAdapter(opts);
   });

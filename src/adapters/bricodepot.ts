@@ -61,8 +61,6 @@ interface SchemaProduct {
 export interface BricodepotConfig extends Partial<ScrapingConfig> {
   /** Raw Cookie: header value from a working browser session */
   cookies?: string;
-  /** Kept for test backwards-compat — no longer used */
-  skipSessionSeed?: boolean;
 }
 
 export class BricodepotAdapter extends SupplierAdapter {
@@ -74,7 +72,7 @@ export class BricodepotAdapter extends SupplierAdapter {
 
   constructor(config?: BricodepotConfig) {
     super();
-    const { skipSessionSeed: _skip, cookies, ...rest } = config ?? {};
+    const { cookies, ...rest } = config ?? {};
     this.config = loadScrapingConfig(rest);
     this.cookies = cookies?.trim() ?? '';
   }

@@ -23,11 +23,9 @@
   },
   "dependencies": {
     "axios": "^1.6.0",
-    "axios-cookiejar-support": "^6.0.5",
     "fflate": "^0.8.2",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "tough-cookie": "^6.0.1"
+    "react-dom": "^19.2.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -39,8 +37,6 @@
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@typescript-eslint/eslint-plugin": "^8.57.1",
-    "@typescript-eslint/parser": "^8.57.1",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "^4.1.0",
     "@vitest/ui": "^4.1.0",
@@ -51,7 +47,6 @@
     "husky": "^9.1.7",
     "jsdom": "^29.0.1",
     "msw": "^2.12.14",
-    "postcss": "^8.4.31",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.2.2",
     "tsx": "^4.21.0",

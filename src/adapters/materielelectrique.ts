@@ -72,8 +72,7 @@ export function loadScrapingConfig(override?: Partial<ScrapingConfig>): Scraping
     delayBetweenRequestsMs: (scrapingConfigJson as Record<string, unknown>)
       .delayBetweenRequestsMs as number | undefined,
     requestTimeoutMs: (scrapingConfigJson as Record<string, unknown>).requestTimeoutMs as
-      | number
-      | undefined,
+      number | undefined,
     userAgent: (scrapingConfigJson as Record<string, unknown>).userAgent as string | undefined,
   };
   // Strip undefined values so they don't overwrite defaults
