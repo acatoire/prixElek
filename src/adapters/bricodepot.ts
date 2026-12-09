@@ -16,6 +16,7 @@ import type { SupplierPrice } from '@/types/price';
 import type { ScrapingConfig } from './materielelectrique';
 import { loadScrapingConfig } from './materielelectrique';
 import { SUPPLIERS } from '@/config/suppliers';
+import { PROXY_BASE_URL } from '@/config/proxy';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'bricodepot')!.vatRate;
 
@@ -26,9 +27,9 @@ export const BRICODEPOT_COOKIES_HEADER = 'X-Bricodepot-Cookies';
 
 function getProductUrl(reference: string): string {
   if (typeof window !== 'undefined') {
-    // Browser: use the Vite dev-server plugin endpoint which fetches Node-side
-    // (the Vite proxy triggers 403 on Bricodepot's WAF; direct Node fetch works).
-    return `/api/bricodepot-page?path=${encodeURIComponent(reference)}`;
+    // Browser: use the server-side page endpoint (Vite dev-server plugin locally,
+    // Cloudflare Worker in production) — the site cannot be fetched cross-origin.
+    return `${PROXY_BASE_URL}/api/bricodepot-page?path=${encodeURIComponent(reference)}`;
   }
   return `${BASE_URL}/${reference}`;
 }

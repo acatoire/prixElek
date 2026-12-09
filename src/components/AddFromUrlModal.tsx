@@ -8,6 +8,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import type { Material } from '@/types/material';
 import { buildMaterialFromExtracted } from '@/hooks/useCatalogue';
 import { extractProductFromHtml } from '@/services/extractProduct';
+import { PROXY_BASE_URL } from '@/config/proxy';
 
 interface AddFromUrlModalProps {
   /** Existing catalogue file stems (e.g. "catalogue.cables") for the picker. */
@@ -63,8 +64,8 @@ export function AddFromUrlModal({
     setErrorMsg('');
 
     try {
-      // Route through the Vite proxy to avoid CORS
-      const proxyPath = `/proxy/materielelectrique${parsed.pathname}${parsed.search}`;
+      // Route through the server-side proxy to avoid CORS
+      const proxyPath = `${PROXY_BASE_URL}/proxy/materielelectrique${parsed.pathname}${parsed.search}`;
       const res = await fetch(proxyPath, {
         headers: { Accept: 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' },
       });

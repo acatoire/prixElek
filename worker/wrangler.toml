@@ -1,0 +1,10 @@
+# Cloudflare Worker — production proxy for prixElek.
+# Deploy:  cd worker && npx wrangler deploy
+name = "prixelek-proxy"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+# Comma-separated origins allowed to call the proxy (scheme + host, no trailing slash).
+# Replace with the address the site is served from.
+ALLOWED_ORIGINS = "https://example.com"

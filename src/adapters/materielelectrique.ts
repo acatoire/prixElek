@@ -24,6 +24,7 @@ import { FetchError } from '@/types/error';
 import type { SupplierPrice } from '@/types/price';
 import { extractTiersFromHtml } from '@/services/extractProduct';
 import { SUPPLIERS } from '@/config/suppliers';
+import { PROXY_BASE_URL } from '@/config/proxy';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'materielelectrique')!.vatRate;
 
@@ -31,14 +32,15 @@ const BASE_URL = 'https://www.materielelectrique.com';
 
 /**
  * When running in the browser, requests to materielelectrique.com are
- * blocked by CORS. We route them through the Vite dev-server proxy instead:
- *   /proxy/materielelectrique/... → https://www.materielelectrique.com/...
+ * blocked by CORS. We route them through a server-side proxy instead
+ * (Vite dev server locally, Cloudflare Worker in production):
+ *   <proxy>/proxy/materielelectrique/... → https://www.materielelectrique.com/...
  *
  * In Node (CLI tools, tests), we call the site directly.
  */
 function getBaseUrl(): string {
   if (typeof window !== 'undefined') {
-    return '/proxy/materielelectrique';
+    return `${PROXY_BASE_URL}/proxy/materielelectrique`;
   }
   return BASE_URL;
 }
