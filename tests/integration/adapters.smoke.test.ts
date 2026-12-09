@@ -12,7 +12,7 @@
  *   Copy tests/integration/test-config.sample.json
  *     to tests/integration/test-config.json
  *   and fill in real credentials.
- *   See README-SCRAPING.md for details on obtaining each credential.
+ *   See doc/smoke-tests.md for details on obtaining each credential.
  *
  * Each supplier block is skipped silently when its key is absent from
  * test-config.json, so running with partial credentials is safe.
@@ -71,7 +71,7 @@ function loadConfig(): SmokeTestConfig {
     console.warn(
       '\n⚠  tests/integration/test-config.json not found — all smoke tests will be skipped.\n' +
         '   Copy test-config.sample.json → test-config.json and fill in credentials.\n' +
-        '   See README-SCRAPING.md for instructions.\n'
+        '   See doc/smoke-tests.md for instructions.\n'
     );
     return {};
   }
@@ -130,7 +130,7 @@ describe('[SMOKE] BricodepotAdapter — real network', () => {
         '   If this test fails with RATE_LIMIT or AUTH_ERROR, refresh your cookies:\n' +
         '     1. Open prixElek in the browser and click the 🍪 button.\n' +
         '     2. Copy the new Cookie: header value into test-config.json → bricodepot.cookies.\n' +
-        '   See README-SCRAPING.md §Bricodepot for step-by-step instructions.\n'
+        '   See doc/smoke-tests.md §Bricodepot for step-by-step instructions.\n'
     );
   });
 

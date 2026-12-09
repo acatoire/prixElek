@@ -1,4 +1,4 @@
-# README-SCRAPING — Adapter Smoke Tests
+# Adapter smoke tests
 
 Non-regression smoke tests that hit **live supplier endpoints** with real credentials to verify scraping still works.
 One test per adapter, one known product per supplier — predictable price range checked every run.
