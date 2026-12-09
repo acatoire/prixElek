@@ -23,6 +23,12 @@ const VAT_RATE = SUPPLIERS.find((s) => s.id === 'bricodepot')!.vatRate;
 
 const BASE_URL = 'https://www.bricodepot.fr';
 
+/** JSON-LD script blocks; the site adds data-* attributes to the tag. */
+const JSON_LD_BLOCK = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
+
+/** Price Bricodepot publishes for products it no longer sells */
+const PLACEHOLDER_PRICE = 888888;
+
 /** Request header carrying the pasted session cookies to /api/bricodepot-page */
 export const BRICODEPOT_COOKIES_HEADER = 'X-Bricodepot-Cookies';
 
@@ -58,6 +64,7 @@ interface SchemaOffer {
 interface SchemaProduct {
   '@type': string;
   sku?: string;
+  gtin13?: string;
   name?: string;
   offers?: SchemaOffer;
 }
@@ -171,6 +178,7 @@ export class BricodepotAdapter extends SupplierAdapter {
   }
 
   parseHtml(html: string, reference: string): SupplierPrice {
+    this.assertPageMatchesReference(html, reference);
     const jsonLdPrice = this.extractPriceFromJsonLd(html);
     if (jsonLdPrice !== null) return this.buildSupplierPrice(jsonLdPrice, html);
     const dataPrice = this.extractPriceFromDataAttr(html);
@@ -183,25 +191,56 @@ export class BricodepotAdapter extends SupplierAdapter {
     });
   }
 
-  extractPriceFromJsonLd(html: string): number | null {
-    const blocks = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi) ?? [];
+  /**
+   * Bricodepot answers 200 with another product's page when a product address
+   * is retired, so a price is only trusted when the page is the one asked for.
+   *  - `p/<barcode>/<slug>`: the page's product barcode must be <barcode>.
+   *  - legacy `catalogue/…`: the canonical URL, when present, must still be that path.
+   */
+  private assertPageMatchesReference(html: string, reference: string): void {
+    const mismatch = (detail: string): FetchError =>
+      new FetchError({
+        code: 'NOT_FOUND',
+        supplierId: this.supplierId,
+        message: `Bricodepot a renvoyé un autre produit (${detail}) — référence à mettre à jour : ${reference}`,
+        retryable: false,
+      });
+
+    const barcode = reference.match(/^p\/(\d+)\//)?.[1];
+    if (barcode) {
+      const ids = this.readProducts(html).flatMap((p) => [p.sku, p.gtin13]);
+      const known = ids.filter((id): id is string => typeof id === 'string' && id !== '');
+      if (known.length > 0 && !known.includes(barcode)) throw mismatch(known[0]);
+      return;
+    }
+
+    const canonical = html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1];
+    if (canonical && !canonical.includes(reference)) throw mismatch(canonical);
+  }
+
+  private readProducts(html: string): SchemaProduct[] {
+    const products: SchemaProduct[] = [];
+    const blocks = html.match(JSON_LD_BLOCK) ?? [];
     for (const block of blocks) {
-      const text = block.replace(/<\/?script[^>]*>/gi, '').trim();
-      let obj: unknown;
       try {
-        obj = JSON.parse(text);
+        const obj: unknown = JSON.parse(block.replace(/<\/?script[^>]*>/gi, '').trim());
+        if (obj && typeof obj === 'object' && (obj as SchemaProduct)['@type'] === 'Product') {
+          products.push(obj as SchemaProduct);
+        }
       } catch {
-        continue;
+        // not JSON — ignore this block
       }
-      if (!obj || typeof obj !== 'object') continue;
-      const product = obj as SchemaProduct;
-      if (product['@type'] !== 'Product') continue;
-      const offer = product.offers;
-      if (!offer) continue;
-      const raw = offer.price;
+    }
+    return products;
+  }
+
+  extractPriceFromJsonLd(html: string): number | null {
+    for (const product of this.readProducts(html)) {
+      const raw = product.offers?.price;
       if (raw === undefined || raw === null) continue;
       const parsed = typeof raw === 'number' ? raw : parseFloat(String(raw));
-      if (!isNaN(parsed) && parsed > 0) return parsed;
+      // Bricodepot publishes 888888 as a placeholder for products it no longer prices.
+      if (!isNaN(parsed) && parsed > 0 && parsed < PLACEHOLDER_PRICE) return parsed;
     }
     return null;
   }
@@ -220,6 +259,7 @@ export class BricodepotAdapter extends SupplierAdapter {
   private buildSupplierPrice(priceTtc: number, html: string): SupplierPrice {
     const prix_ht = Math.round((priceTtc / (1 + VAT_RATE)) * 100) / 100;
     const outOfStock =
+      html.includes('schema.org/OutOfStock') ||
       html.includes('bd-Stock--unavailable') ||
       html.includes('Rupture de stock') ||
       html.includes('IndisponibleEnLigne');

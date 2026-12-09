@@ -21,7 +21,7 @@ function bricodepotFetchPlugin(): Plugin {
         (req: Connect.IncomingMessage, res: ServerResponse) => {
           const qs = new URL(req.url ?? '', 'http://localhost').searchParams;
           const path = qs.get('path') ?? '';
-          if (!path || !path.startsWith('catalogue/')) {
+          if (!/^(p|catalogue)\/[\w./-]+$/.test(path) || path.includes('..')) {
             res.writeHead(400, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'invalid path' }));
             return;
@@ -39,10 +39,10 @@ function bricodepotFetchPlugin(): Plugin {
               headers: {
                 'User-Agent':
                   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:148.0) Gecko/20100101 Firefox/148.0',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                 'Accept-Language': 'fr,fr-FR;q=0.9,en-US;q=0.8,en;q=0.7',
                 'Accept-Encoding': 'gzip, deflate, br',
-                'Connection': 'keep-alive',
+                Connection: 'keep-alive',
                 'Upgrade-Insecure-Requests': '1',
                 'Sec-Fetch-Dest': 'document',
                 'Sec-Fetch-Mode': 'navigate',
@@ -128,4 +128,3 @@ export default defineConfig({
     sourcemap: false,
   },
 });
-
