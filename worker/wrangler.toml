@@ -3,11 +3,13 @@
 name = "prixelek-proxy"
 main = "src/index.js"
 compatibility_date = "2026-06-01"
+# Served on <name>.<account>.workers.dev; no per-version preview URLs.
+workers_dev = true
+preview_urls = false
 
 [vars]
 # Comma-separated origins allowed to call the proxy (scheme + host, no trailing slash).
-# Replace with the address the site is served from.
-ALLOWED_ORIGINS = "https://example.com"
+ALLOWED_ORIGINS = "https://prixelec.gobisoft.fr"
 
 # Google sign-in. Leave empty to disable (the proxy is then open to ALLOWED_ORIGINS).
 # OAuth client ID from Google Cloud console → APIs & Services → Credentials.
