@@ -22,3 +22,15 @@ if (typeof URL.revokeObjectURL === 'undefined') {
     configurable: true,
   });
 }
+
+// Node 25+ defines its own global `localStorage`, which is undefined unless
+// Node is started with --localstorage-file. It shadows the jsdom one, so point
+// the global back at jsdom's storage (vitest exposes the JSDOM instance as `jsdom`).
+const jsdomInstance = (globalThis as { jsdom?: { window: Window } }).jsdom;
+if (jsdomInstance && typeof globalThis.localStorage?.clear !== 'function') {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: jsdomInstance.window.localStorage,
+    writable: true,
+    configurable: true,
+  });
+}
