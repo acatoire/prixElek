@@ -155,13 +155,6 @@ describe('MaterielElectriqueAdapter', () => {
     });
   });
 
-  describe('authenticate', () => {
-    it('returns success without credentials (public site)', async () => {
-      const result = await adapter.authenticate('', '');
-      expect(result).toEqual({ success: true, token: '' });
-    });
-  });
-
   describe('getPrice — happy path', () => {
     it('parses price from JSON-LD for exact SKU match (direct page URL)', async () => {
       mockDirect(makeHtml());

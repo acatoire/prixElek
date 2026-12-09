@@ -24,6 +24,8 @@ import { FetchError } from '@/types/error';
 import type { SupplierPrice } from '@/types/price';
 import { extractTiersFromHtml } from '@/services/extractProduct';
 import { SUPPLIERS } from '@/config/suppliers';
+import { PROXY_BASE_URL } from '@/config/proxy';
+import { authHeaders } from '@/services/authToken';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'materielelectrique')!.vatRate;
 
@@ -31,14 +33,15 @@ const BASE_URL = 'https://www.materielelectrique.com';
 
 /**
  * When running in the browser, requests to materielelectrique.com are
- * blocked by CORS. We route them through the Vite dev-server proxy instead:
- *   /proxy/materielelectrique/... → https://www.materielelectrique.com/...
+ * blocked by CORS. We route them through a server-side proxy instead
+ * (Vite dev server locally, Cloudflare Worker in production):
+ *   <proxy>/proxy/materielelectrique/... → https://www.materielelectrique.com/...
  *
  * In Node (CLI tools, tests), we call the site directly.
  */
 function getBaseUrl(): string {
   if (typeof window !== 'undefined') {
-    return '/proxy/materielelectrique';
+    return `${PROXY_BASE_URL}/proxy/materielelectrique`;
   }
   return BASE_URL;
 }
@@ -72,8 +75,7 @@ export function loadScrapingConfig(override?: Partial<ScrapingConfig>): Scraping
     delayBetweenRequestsMs: (scrapingConfigJson as Record<string, unknown>)
       .delayBetweenRequestsMs as number | undefined,
     requestTimeoutMs: (scrapingConfigJson as Record<string, unknown>).requestTimeoutMs as
-      | number
-      | undefined,
+      number | undefined,
     userAgent: (scrapingConfigJson as Record<string, unknown>).userAgent as string | undefined,
   };
   // Strip undefined values so they don't overwrite defaults
@@ -168,6 +170,7 @@ export class MaterielElectriqueAdapter extends SupplierAdapter {
           'User-Agent': this.config.userAgent,
           Accept: 'text/html,application/xhtml+xml',
           'Accept-Language': 'fr-FR,fr;q=0.9',
+          ...authHeaders(), // Google sign-in for the production proxy; empty otherwise
         },
         timeout: this.config.requestTimeoutMs,
       });

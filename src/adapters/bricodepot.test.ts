@@ -96,11 +96,9 @@ describe('BricodepotAdapter', () => {
 
   // Fresh adapter before each test — resets throttle state so tests don't wait 10 s each
   beforeEach(() => {
-    // skipSessionSeed: true prevents the homepage fetch from triggering MSW
     const opts: BricodepotConfig = {
       delayBetweenRequestsMs: 0,
       requestTimeoutMs: 5_000,
-      skipSessionSeed: true,
     };
     adapter = new BricodepotAdapter(opts);
   });
@@ -219,6 +217,27 @@ describe('BricodepotAdapter', () => {
     });
     const result = await browserAdapter.getPrice(REF);
     expect(result.prix_ttc).toBe(99.0);
+    getSpy.mockRestore();
+    delete (globalThis as Record<string, unknown>).window;
+  });
+
+  it('sends pasted cookies to the page endpoint in a custom header (browser env)', async () => {
+    (globalThis as Record<string, unknown>).window = {};
+    const axiosMod = await import('axios');
+    const getSpy = vi.spyOn(axiosMod.default, 'get').mockResolvedValue({
+      data: makeHtml({ price: 99.0 }),
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    });
+    const opts = { delayBetweenRequestsMs: 0, requestTimeoutMs: 5_000 };
+    await new BricodepotAdapter({ ...opts, cookies: 'JSESSIONID=abc123' }).getPrice(REF);
+    await new BricodepotAdapter(opts).getPrice(REF);
+    expect(getSpy.mock.calls[0][1]?.headers).toEqual({
+      'X-Bricodepot-Cookies': 'JSESSIONID=abc123',
+    });
+    expect(getSpy.mock.calls[1][1]?.headers).toEqual({});
     getSpy.mockRestore();
     delete (globalThis as Record<string, unknown>).window;
   });

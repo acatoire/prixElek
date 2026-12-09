@@ -223,3 +223,48 @@ describe('useCommande', () => {
     expect(clickMock).toHaveBeenCalled();
   });
 });
+
+// ── Regression: importOrder validates its lines ───────────────────────────────
+
+describe('useCommande — importOrder validation', () => {
+  it('defaults missing or non-numeric quantities to 1 and floors decimals', () => {
+    const { result } = renderHook(() => useCommande());
+    act(() => {
+      result.current.importOrder(
+        JSON.stringify({
+          lines: [
+            { materialId: 'a' },
+            { materialId: 'b', quantity: 'abc' },
+            { materialId: 'c', quantity: 2.9 },
+            { quantity: 4 },
+            null,
+          ],
+        })
+      );
+    });
+    expect(result.current.quantities).toEqual({ a: 1, b: 1, c: 2 });
+    expect([...result.current.selectedIds]).toEqual(['a', 'b', 'c']);
+  });
+
+  it('drops lines for materials absent from the catalogue when knownIds is given', () => {
+    const { result } = renderHook(() => useCommande());
+    act(() => {
+      result.current.importOrder(
+        JSON.stringify({
+          lines: [
+            { materialId: 'known', quantity: 2 },
+            { materialId: 'ghost', quantity: 5 },
+          ],
+        }),
+        new Set(['known'])
+      );
+    });
+    expect([...result.current.selectedIds]).toEqual(['known']);
+    expect(result.current.quantities).toEqual({ known: 2 });
+  });
+
+  it('rejects JSON that is not an order object', () => {
+    const { result } = renderHook(() => useCommande());
+    expect(() => result.current.importOrder('null')).toThrow(/Format de commande invalide/);
+  });
+});

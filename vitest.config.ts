@@ -13,12 +13,25 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tools/lib/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'tools/lib/**/*.test.ts',
+      'worker/**/*.test.js',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
-      include: ['src/adapters/**', 'src/services/**', 'src/hooks/**', 'src/components/**', 'src/utils/**', 'src/App.tsx', 'tools/lib/**'],
+      include: [
+        'src/adapters/**',
+        'src/services/**',
+        'src/hooks/**',
+        'src/components/**',
+        'src/utils/**',
+        'src/App.tsx',
+        'tools/lib/**',
+      ],
       thresholds: {
         lines: 95,
         branches: 90,
@@ -44,4 +57,3 @@ export default defineConfig({
     },
   },
 });
-

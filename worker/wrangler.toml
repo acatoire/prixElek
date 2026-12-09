@@ -1,0 +1,21 @@
+# Cloudflare Worker — production proxy for prixElek.
+# Deploy:  cd worker && npx wrangler deploy
+name = "prixelek-proxy"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+# Served on <name>.<account>.workers.dev; no per-version preview URLs.
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Comma-separated origins allowed to call the proxy (scheme + host, no trailing slash).
+ALLOWED_ORIGINS = "https://prixelec.gobisoft.fr,https://prixelek.gobisoft.fr"
+
+# Google sign-in. Leave empty to disable (the proxy is then open to ALLOWED_ORIGINS).
+# OAuth client ID from Google Cloud console → APIs & Services → Credentials.
+GOOGLE_CLIENT_ID = ""
+
+# ALLOWED_EMAILS is NOT set here so the list of people stays out of git.
+# Set it by hand (comma-separated e-mails):
+#   npx wrangler secret put ALLOWED_EMAILS
+# or in the Cloudflare dashboard: Worker → Settings → Variables and Secrets.

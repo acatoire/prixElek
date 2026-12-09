@@ -8,6 +8,8 @@ import React, { useState, useCallback, useEffect } from 'react';
 import type { Material } from '@/types/material';
 import { buildMaterialFromExtracted } from '@/hooks/useCatalogue';
 import { extractProductFromHtml } from '@/services/extractProduct';
+import { PROXY_BASE_URL } from '@/config/proxy';
+import { authHeaders } from '@/services/authToken';
 
 interface AddFromUrlModalProps {
   /** Existing catalogue file stems (e.g. "catalogue.cables") for the picker. */
@@ -47,7 +49,13 @@ export function AddFromUrlModal({
   const handleFetch = useCallback(async () => {
     const trimmed = url.trim();
     if (!trimmed) return;
-    if (!trimmed.includes('materielelectrique.com')) {
+    let parsed: URL | null = null;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      // not a URL — handled below
+    }
+    if (!parsed || parsed.hostname.replace(/^www\./, '') !== 'materielelectrique.com') {
       setErrorMsg('Seules les URLs materielelectrique.com sont supportées pour le moment.');
       setStep('error');
       return;
@@ -57,13 +65,10 @@ export function AddFromUrlModal({
     setErrorMsg('');
 
     try {
-      // Route through the Vite proxy to avoid CORS
-      const proxyPath = trimmed.replace(
-        'https://www.materielelectrique.com',
-        '/proxy/materielelectrique'
-      );
+      // Route through the server-side proxy to avoid CORS
+      const proxyPath = `${PROXY_BASE_URL}/proxy/materielelectrique${parsed.pathname}${parsed.search}`;
       const res = await fetch(proxyPath, {
-        headers: { Accept: 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' },
+        headers: { Accept: 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9', ...authHeaders() },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();

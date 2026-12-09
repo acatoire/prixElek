@@ -117,7 +117,6 @@ describe('CatalogueToolbar', () => {
   it('shows alert with String(err) when a non-Error is thrown during import', async () => {
     const { importCatalogueFromJson } = await import('@/services/catalogueZip');
     vi.mocked(importCatalogueFromJson).mockImplementationOnce(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw 'string-error';
     });
     const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => undefined);

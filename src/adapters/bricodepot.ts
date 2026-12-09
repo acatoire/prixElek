@@ -16,16 +16,21 @@ import type { SupplierPrice } from '@/types/price';
 import type { ScrapingConfig } from './materielelectrique';
 import { loadScrapingConfig } from './materielelectrique';
 import { SUPPLIERS } from '@/config/suppliers';
+import { PROXY_BASE_URL } from '@/config/proxy';
+import { authHeaders } from '@/services/authToken';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'bricodepot')!.vatRate;
 
 const BASE_URL = 'https://www.bricodepot.fr';
 
+/** Request header carrying the pasted session cookies to /api/bricodepot-page */
+export const BRICODEPOT_COOKIES_HEADER = 'X-Bricodepot-Cookies';
+
 function getProductUrl(reference: string): string {
   if (typeof window !== 'undefined') {
-    // Browser: use the Vite dev-server plugin endpoint which fetches Node-side
-    // (the Vite proxy triggers 403 on Bricodepot's WAF; direct Node fetch works).
-    return `/api/bricodepot-page?path=${encodeURIComponent(reference)}`;
+    // Browser: use the server-side page endpoint (Vite dev-server plugin locally,
+    // Cloudflare Worker in production) — the site cannot be fetched cross-origin.
+    return `${PROXY_BASE_URL}/api/bricodepot-page?path=${encodeURIComponent(reference)}`;
   }
   return `${BASE_URL}/${reference}`;
 }
@@ -61,8 +66,6 @@ interface SchemaProduct {
 export interface BricodepotConfig extends Partial<ScrapingConfig> {
   /** Raw Cookie: header value from a working browser session */
   cookies?: string;
-  /** Kept for test backwards-compat — no longer used */
-  skipSessionSeed?: boolean;
 }
 
 export class BricodepotAdapter extends SupplierAdapter {
@@ -74,7 +77,7 @@ export class BricodepotAdapter extends SupplierAdapter {
 
   constructor(config?: BricodepotConfig) {
     super();
-    const { skipSessionSeed: _skip, cookies, ...rest } = config ?? {};
+    const { cookies, ...rest } = config ?? {};
     this.config = loadScrapingConfig(rest);
     this.cookies = cookies?.trim() ?? '';
   }
@@ -101,8 +104,14 @@ export class BricodepotAdapter extends SupplierAdapter {
       'Sec-Fetch-Site': 'same-origin',
     };
 
-    // Cookie injection kept for Node CLI usage if ever needed — not required in practice
+    // Node sends the Cookie header itself. Browsers forbid setting it, so the
+    // session cookies travel in a custom header that /api/bricodepot-page
+    // turns back into Cookie on the server side.
     if (!isBrowser && this.cookies) headers['Cookie'] = this.cookies;
+    const browserHeaders: Record<string, string> = {
+      ...(this.cookies ? { [BRICODEPOT_COOKIES_HEADER]: this.cookies } : {}),
+      ...authHeaders(), // Google sign-in for the production proxy; empty otherwise
+    };
 
     let html: string;
     try {
@@ -110,7 +119,7 @@ export class BricodepotAdapter extends SupplierAdapter {
         // Browser calls /api/bricodepot-page which returns decoded text.
         // Node calls bricodepot.fr directly — use arraybuffer for UTF-8 safety.
         responseType: isBrowser ? 'text' : 'arraybuffer',
-        headers: isBrowser ? {} : headers, // browser endpoint handles its own headers
+        headers: isBrowser ? browserHeaders : headers, // endpoint adds the browser-like headers
         timeout: this.config.requestTimeoutMs,
         maxRedirects: 5,
       });

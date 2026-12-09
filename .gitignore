@@ -141,3 +141,8 @@ vite.config.ts.timestamp-*
 # Scraping smoke-test credentials — never commit real tokens
 tests/integration/test-config.json
 
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example

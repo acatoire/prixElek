@@ -15,7 +15,7 @@ Unix-specific commands like `rm`, `tail`,  or `mv`.
 
 ## Stack
 
-- **React 18** + **TypeScript** (strict)
+- **React 19** + **TypeScript** (strict)
 - **Vite** for bundling, **Vitest** for tests, **Tailwind CSS** for styles
 - Path alias `@/` maps to `src/`
 - HTTP client: **Axios**

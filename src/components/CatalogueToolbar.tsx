@@ -4,11 +4,14 @@
  * Toolbar row with: import ZIP/JSON, export ZIP, add from URL buttons.
  */
 import React, { useRef, useCallback } from 'react';
-import type { Catalog } from '@/types/material';
-import { importCatalogueFromZip, importCatalogueFromJson } from '@/services/catalogueZip';
+import {
+  importCatalogueFromZip,
+  importCatalogueFromJson,
+  type ImportedMaterial,
+} from '@/services/catalogueZip';
 
 interface CatalogueToolbarProps {
-  onImport: (items: Catalog) => void;
+  onImport: (items: ImportedMaterial[]) => void;
   onExport: () => void;
   onAddFromUrl: () => void;
 }

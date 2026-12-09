@@ -15,9 +15,34 @@
  */
 
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
-import type { Material, Catalog } from '@/types/material';
+import type { Material, SupplierReferences } from '@/types/material';
 
 type MaterialWithSource = Material & { _sourceFile?: string };
+
+/** A material read from an import, tagged with its source file stem when known. */
+export type ImportedMaterial = Material & { _sourceFile?: string };
+
+// ── Validation ────────────────────────────────────────────────────────────────
+
+/**
+ * Checks one imported entry and fills optional fields with safe defaults.
+ * id and nom are mandatory; the rest of the app assumes marque, categorie and
+ * references_fournisseurs are always present.
+ */
+function normalizeMaterial(raw: unknown, where: string): Material {
+  const m = (raw ?? {}) as Record<string, unknown>;
+  if (typeof m.id !== 'string' || !m.id || typeof m.nom !== 'string' || !m.nom) {
+    throw new Error(`${where} : chaque article doit avoir un "id" et un "nom".`);
+  }
+  const refs = m.references_fournisseurs;
+  return {
+    ...(m as unknown as Material),
+    marque: typeof m.marque === 'string' ? m.marque : '',
+    categorie: typeof m.categorie === 'string' ? m.categorie : '',
+    references_fournisseurs:
+      refs && typeof refs === 'object' && !Array.isArray(refs) ? (refs as SupplierReferences) : {},
+  };
+}
 
 // ── Export ────────────────────────────────────────────────────────────────────
 
@@ -58,9 +83,10 @@ export function exportCatalogueAsZip(materials: MaterialWithSource[]): void {
 
 /**
  * Reads a zip (ArrayBuffer), extracts every catalogue.*.json,
- * merges and deduplicates, returns flat list.
+ * merges and deduplicates, returns flat list. Each material keeps the stem of
+ * the file it came from so a later export reproduces the same files.
  */
-export function importCatalogueFromZip(buffer: ArrayBuffer): Catalog {
+export function importCatalogueFromZip(buffer: ArrayBuffer): ImportedMaterial[] {
   const unzipped = unzipSync(new Uint8Array(buffer));
 
   const catalogueFiles = Object.keys(unzipped).filter((name) =>
@@ -74,7 +100,7 @@ export function importCatalogueFromZip(buffer: ArrayBuffer): Catalog {
     );
   }
 
-  const all: Material[] = [];
+  const all: ImportedMaterial[] = [];
   for (const filename of catalogueFiles.sort()) {
     const text = strFromU8(unzipped[filename]);
     let parsed: unknown;
@@ -86,7 +112,8 @@ export function importCatalogueFromZip(buffer: ArrayBuffer): Catalog {
     if (!Array.isArray(parsed)) {
       throw new Error(`${filename} doit contenir un tableau JSON.`);
     }
-    all.push(...(parsed as Material[]));
+    const stem = filename.replace(/\.json$/i, '');
+    all.push(...parsed.map((raw) => ({ ...normalizeMaterial(raw, filename), _sourceFile: stem })));
   }
 
   const seen = new Set<string>();
@@ -100,11 +127,11 @@ export function importCatalogueFromZip(buffer: ArrayBuffer): Catalog {
 /**
  * Reads a plain JSON file (ArrayBuffer) and returns the flat catalogue list.
  */
-export function importCatalogueFromJson(buffer: ArrayBuffer): Catalog {
+export function importCatalogueFromJson(buffer: ArrayBuffer): ImportedMaterial[] {
   const text = new TextDecoder().decode(buffer);
   const parsed = JSON.parse(text) as unknown;
   if (!Array.isArray(parsed)) {
     throw new Error("Le fichier JSON doit contenir un tableau d'articles.");
   }
-  return parsed as Catalog;
+  return parsed.map((raw) => normalizeMaterial(raw, 'Fichier JSON'));
 }

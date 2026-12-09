@@ -119,74 +119,77 @@ export function usePriceScan(): UsePriceScanReturn {
       const rexelAdapter = rexelCreds ? new RexelAdapter(rexelCreds) : null;
       const bricodepotAdapter = new BricodepotAdapter({ cookies: bricodepotCookies });
 
-      for (const material of targets) {
-        if (abortRef.current) {
-          // Cancel remaining loading cells back to idle
-          setPrices((prev) => {
-            const next = { ...prev };
-            for (const m of targets) {
-              for (const s of SUPPLIERS) {
-                if (next[m.id]?.[s.id]?.status === 'loading') {
-                  next[m.id] = {
-                    ...next[m.id],
-                    [s.id]: { status: 'idle', data: null, errorMessage: null },
-                  };
+      // finally: a throw in one material must not leave the UI stuck in "scanning"
+      try {
+        for (const material of targets) {
+          if (abortRef.current) {
+            // Cancel remaining loading cells back to idle
+            setPrices((prev) => {
+              const next = { ...prev };
+              for (const m of targets) {
+                for (const s of SUPPLIERS) {
+                  if (next[m.id]?.[s.id]?.status === 'loading') {
+                    next[m.id] = {
+                      ...next[m.id],
+                      [s.id]: { status: 'idle', data: null, errorMessage: null },
+                    };
+                  }
                 }
               }
-            }
-            pricesRef.current = next;
-            return next;
-          });
-          break;
-        }
-
-        // Run all suppliers concurrently for this material
-        const tasks = SUPPLIERS.map(async (s) => {
-          // Use the pre-scan snapshot to decide freshness — avoids races
-          if (isFresh(snapshot[material.id]?.[s.id], s.id)) return;
-
-          const ref = material.references_fournisseurs[s.id];
-          if (!ref) {
-            setCell(material.id, s.id, {
-              status: 'error',
-              data: null,
-              errorMessage: 'Référence non renseignée',
+              pricesRef.current = next;
+              return next;
             });
-            return;
+            break;
           }
 
-          try {
-            let price;
+          // Run all suppliers concurrently for this material
+          const tasks = SUPPLIERS.map(async (s) => {
+            // Use the pre-scan snapshot to decide freshness — avoids races
+            if (isFresh(snapshot[material.id]?.[s.id], s.id)) return;
 
-            if (s.id === 'materielelectrique') {
-              price = await meAdapter.getPrice(material.id, ref);
-            } else if (s.id === 'rexel') {
-              if (!rexelAdapter) {
-                setCell(material.id, s.id, {
-                  status: 'error',
-                  data: null,
-                  errorMessage: 'Non connecté à Rexel',
-                });
-                return;
-              }
-              price = await rexelAdapter.getPrice(ref);
-            } else if (s.id === 'bricodepot') {
-              price = await bricodepotAdapter.getPrice(ref);
-            } else {
+            const ref = material.references_fournisseurs[s.id];
+            if (!ref) {
+              setCell(material.id, s.id, {
+                status: 'error',
+                data: null,
+                errorMessage: 'Référence non renseignée',
+              });
               return;
             }
 
-            setCell(material.id, s.id, { status: 'success', data: price, errorMessage: null });
-          } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : String(err);
-            setCell(material.id, s.id, { status: 'error', data: null, errorMessage: msg });
-          }
-        });
+            try {
+              let price;
 
-        await Promise.all(tasks);
+              if (s.id === 'materielelectrique') {
+                price = await meAdapter.getPrice(material.id, ref);
+              } else if (s.id === 'rexel') {
+                if (!rexelAdapter) {
+                  setCell(material.id, s.id, {
+                    status: 'error',
+                    data: null,
+                    errorMessage: 'Non connecté à Rexel',
+                  });
+                  return;
+                }
+                price = await rexelAdapter.getPrice(ref);
+              } else if (s.id === 'bricodepot') {
+                price = await bricodepotAdapter.getPrice(ref);
+              } else {
+                return;
+              }
+
+              setCell(material.id, s.id, { status: 'success', data: price, errorMessage: null });
+            } catch (err: unknown) {
+              const msg = err instanceof Error ? err.message : String(err);
+              setCell(material.id, s.id, { status: 'error', data: null, errorMessage: msg });
+            }
+          });
+
+          await Promise.all(tasks);
+        }
+      } finally {
+        setScanning(false);
       }
-
-      setScanning(false);
     },
     [scanning, setCell]
   );

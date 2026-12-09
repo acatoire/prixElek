@@ -137,6 +137,40 @@ describe('AddFromUrlModal', () => {
     expect(screen.getByPlaceholderText(/materielelectrique.com/)).toBeInTheDocument();
   });
 
+  it('rejects a foreign URL that merely contains materielelectrique.com', async () => {
+    render(<AddFromUrlModal {...makeProps()} />);
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    for (const value of [
+      'https://evil.example/?materielelectrique.com',
+      'materielelectrique.com',
+    ]) {
+      fireEvent.change(screen.getByPlaceholderText(/materielelectrique.com/), {
+        target: { value },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Analyser la page/ }));
+      await waitFor(() =>
+        expect(screen.getByText(/Seules les URLs materielelectrique/)).toBeInTheDocument()
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('routes URLs without www through the proxy, keeping the path', async () => {
+    render(<AddFromUrlModal {...makeProps()} />);
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch;
+    fireEvent.change(screen.getByPlaceholderText(/materielelectrique.com/), {
+      target: { value: 'http://materielelectrique.com/prise-p-1.html?x=1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Analyser la page/ }));
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe(
+      '/proxy/materielelectrique/prise-p-1.html?x=1'
+    );
+  });
+
   it('shows error step when fetch fails', async () => {
     render(<AddFromUrlModal {...makeProps()} />);
     globalThis.fetch = vi

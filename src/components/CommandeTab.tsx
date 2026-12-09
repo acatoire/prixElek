@@ -11,7 +11,7 @@
 import React, { useRef, useCallback, useState, useMemo } from 'react';
 import type { Material } from '@/types/material';
 import { isCableMaterial } from '@/types/material';
-import type { PriceMatrix } from '@/types/price';
+import type { PriceMatrix, PriceTier } from '@/types/price';
 import type { UseCommandeReturn } from '@/hooks/useCommande';
 import { SUPPLIERS } from '@/config/suppliers';
 import { calcCablePurchase, compareCableSuppliers } from '@/services/CableCalculator';
@@ -26,6 +26,11 @@ function fmt(value: number): string {
 /** Formats a positive diff for totals: 3.5 → "+3,50 €" */
 function fmtDiff(value: number): string {
   return '+' + value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+}
+
+/** Unit price HT for a quantity: best applicable tier when tiers exist, else the base price. */
+function unitPriceForQty(basePrice: number, tiers: PriceTier[] | undefined, qty: number): number {
+  return tiers && tiers.length > 0 ? bestTierForQty(tiers, qty).prix_ht : basePrice;
 }
 
 /**
@@ -51,7 +56,12 @@ function computeComparison(
 function buildEmailBody(
   supplierId: string,
   supplierLabel: string,
-  items: Array<{ material: Material; quantity: number; prix_ht: number | null }>
+  items: Array<{
+    material: Material;
+    quantity: number;
+    prix_ht: number | null;
+    tiers?: PriceTier[];
+  }>
 ): string {
   const date = new Date().toLocaleDateString('fr-FR');
   const lines = items
@@ -73,8 +83,10 @@ function buildEmailBody(
         }
         return `  - ${item.material.nom} (réf. ${ref})  ${item.quantity} m  prix inconnu`;
       }
-      const price = item.prix_ht !== null ? fmt(item.prix_ht) : 'prix inconnu';
-      const total = item.prix_ht !== null ? fmt(item.prix_ht * item.quantity) : '—';
+      const unit =
+        item.prix_ht !== null ? unitPriceForQty(item.prix_ht, item.tiers, item.quantity) : null;
+      const price = unit !== null ? fmt(unit) : 'prix inconnu';
+      const total = unit !== null ? fmt(unit * item.quantity) : '—';
       return `  - ${item.material.nom} (réf. ${ref})  ×${item.quantity}  ${price}/u  =  ${total}`;
     })
     .join('\n');
@@ -91,7 +103,7 @@ function buildEmailBody(
       });
       return totalPrice !== null ? acc + totalPrice : acc;
     }
-    return acc + i.prix_ht * i.quantity;
+    return acc + unitPriceForQty(i.prix_ht, i.tiers, i.quantity) * i.quantity;
   }, 0);
 
   return (
@@ -186,10 +198,7 @@ export function CommandeTab({
         }
         const qty = quantities[m.id] ?? 1;
         // Apply best tier for this quantity if tiers exist and are non-empty
-        const tiers = cell?.data?.tiers;
-        const unitPrice =
-          tiers && tiers.length > 0 ? bestTierForQty(tiers, qty).prix_ht : basePrice;
-        return acc + unitPrice * qty;
+        return acc + unitPriceForQty(basePrice, cell?.data?.tiers, qty) * qty;
       }, 0);
       const hasAllPrices = selectedMaterials.every(
         (m) => prices[m.id]?.[s.id]?.status === 'success'
@@ -205,6 +214,7 @@ export function CommandeTab({
         material: m,
         quantity: quantities[m.id] ?? 1,
         prix_ht: prices[m.id]?.[supplierId]?.data?.prix_ht ?? null,
+        tiers: prices[m.id]?.[supplierId]?.data?.tiers,
       }));
       const body = buildEmailBody(supplierId, supplierLabel, items);
       const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
@@ -226,7 +236,7 @@ export function CommandeTab({
       const reader = new FileReader();
       reader.onload = (evt) => {
         try {
-          importOrder(evt.target?.result as string);
+          importOrder(evt.target?.result as string, new Set(materials.map((m) => m.id)));
         } catch (err: unknown) {
           alert(`Import échoué : ${err instanceof Error ? err.message : String(err)}`);
         }
@@ -234,7 +244,7 @@ export function CommandeTab({
       };
       reader.readAsText(file);
     },
-    [importOrder]
+    [importOrder, materials]
   );
 
   // ── Shared file input (needed in both empty state and full toolbar) ──────────
@@ -570,10 +580,7 @@ export function CommandeTab({
                         const cell = prices[material.id]?.[s.id];
                         const baseP = cell?.data?.prix_ht;
                         if (baseP === null || baseP === undefined) continue;
-                        const tiers = cell?.data?.tiers;
-                        const unitP =
-                          tiers && tiers.length > 0 ? bestTierForQty(tiers, qty).prix_ht : baseP;
-                        rowPrices.set(s.id, unitP * qty);
+                        rowPrices.set(s.id, unitPriceForQty(baseP, cell?.data?.tiers, qty) * qty);
                       }
                       const rowComparison = computeComparison(rowPrices);
                       return (
@@ -704,11 +711,12 @@ export function CommandeTab({
               <td className="px-5 py-3 text-sm font-semibold text-gray-700">Total HT estimé</td>
               <td />
               {(() => {
-                // Compute totals comparison across suppliers
+                // Compare totals only between suppliers that priced every item —
+                // a partial total is smaller by construction and must not win.
                 const totalPrices = new Map<string, number>();
                 for (const s of SUPPLIERS) {
-                  const t = supplierTotals[s.id].total;
-                  if (t > 0) totalPrices.set(s.id, t);
+                  const { total: t, hasAllPrices } = supplierTotals[s.id];
+                  if (t > 0 && hasAllPrices) totalPrices.set(s.id, t);
                 }
                 const totalComparison = computeComparison(totalPrices);
                 return SUPPLIERS.map((s) => {
