@@ -9,7 +9,7 @@ preview_urls = false
 
 [vars]
 # Comma-separated origins allowed to call the proxy (scheme + host, no trailing slash).
-ALLOWED_ORIGINS = "https://prixelec.gobisoft.fr"
+ALLOWED_ORIGINS = "https://prixelec.gobisoft.fr,https://prixelek.gobisoft.fr"
 
 # Google sign-in. Leave empty to disable (the proxy is then open to ALLOWED_ORIGINS).
 # OAuth client ID from Google Cloud console → APIs & Services → Credentials.
