@@ -8,3 +8,12 @@ compatibility_date = "2026-06-01"
 # Comma-separated origins allowed to call the proxy (scheme + host, no trailing slash).
 # Replace with the address the site is served from.
 ALLOWED_ORIGINS = "https://example.com"
+
+# Google sign-in. Leave empty to disable (the proxy is then open to ALLOWED_ORIGINS).
+# OAuth client ID from Google Cloud console → APIs & Services → Credentials.
+GOOGLE_CLIENT_ID = ""
+
+# ALLOWED_EMAILS is NOT set here so the list of people stays out of git.
+# Set it by hand (comma-separated e-mails):
+#   npx wrangler secret put ALLOWED_EMAILS
+# or in the Cloudflare dashboard: Worker → Settings → Variables and Secrets.

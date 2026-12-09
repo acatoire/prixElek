@@ -26,6 +26,8 @@ jobs:
       env:
         # URL of the Cloudflare Worker proxy (see worker/) — repository variable
         VITE_PROXY_BASE_URL: ${{ vars.VITE_PROXY_BASE_URL }}
+        # Google OAuth client ID — leave the variable unset to disable sign-in
+        VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
     
     - name: 📂 Sync files
       uses: SamKirkland/FTP-Deploy-Action@v4.3.6

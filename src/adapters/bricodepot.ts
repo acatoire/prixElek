@@ -17,6 +17,7 @@ import type { ScrapingConfig } from './materielelectrique';
 import { loadScrapingConfig } from './materielelectrique';
 import { SUPPLIERS } from '@/config/suppliers';
 import { PROXY_BASE_URL } from '@/config/proxy';
+import { authHeaders } from '@/services/authToken';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'bricodepot')!.vatRate;
 
@@ -107,9 +108,10 @@ export class BricodepotAdapter extends SupplierAdapter {
     // session cookies travel in a custom header that /api/bricodepot-page
     // turns back into Cookie on the server side.
     if (!isBrowser && this.cookies) headers['Cookie'] = this.cookies;
-    const browserHeaders: Record<string, string> = this.cookies
-      ? { [BRICODEPOT_COOKIES_HEADER]: this.cookies }
-      : {};
+    const browserHeaders: Record<string, string> = {
+      ...(this.cookies ? { [BRICODEPOT_COOKIES_HEADER]: this.cookies } : {}),
+      ...authHeaders(), // Google sign-in for the production proxy; empty otherwise
+    };
 
     let html: string;
     try {

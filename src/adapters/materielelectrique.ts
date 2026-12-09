@@ -25,6 +25,7 @@ import type { SupplierPrice } from '@/types/price';
 import { extractTiersFromHtml } from '@/services/extractProduct';
 import { SUPPLIERS } from '@/config/suppliers';
 import { PROXY_BASE_URL } from '@/config/proxy';
+import { authHeaders } from '@/services/authToken';
 
 const VAT_RATE = SUPPLIERS.find((s) => s.id === 'materielelectrique')!.vatRate;
 
@@ -169,6 +170,7 @@ export class MaterielElectriqueAdapter extends SupplierAdapter {
           'User-Agent': this.config.userAgent,
           Accept: 'text/html,application/xhtml+xml',
           'Accept-Language': 'fr-FR,fr;q=0.9',
+          ...authHeaders(), // Google sign-in for the production proxy; empty otherwise
         },
         timeout: this.config.requestTimeoutMs,
       });

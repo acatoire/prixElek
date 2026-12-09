@@ -7,12 +7,19 @@
  *   GET /proxy/materielelectrique/<page>      → https://www.materielelectrique.com/<page>
  *   GET /api/bricodepot-page?path=catalogue/… → https://www.bricodepot.fr/catalogue/…
  *
+ *   GET /api/session                          → { email } of the signed-in user
+ *
  * Only these two hosts are reachable, and only from the origins listed in
  * ALLOWED_ORIGINS, so the worker cannot be used as a general-purpose proxy.
+ * When GOOGLE_CLIENT_ID is set, every route also requires a Google sign-in
+ * whose e-mail is listed in ALLOWED_EMAILS (see auth.js).
  */
+
+import { authenticate } from './auth.js';
 
 const MATERIELELECTRIQUE_PREFIX = '/proxy/materielelectrique';
 const BRICODEPOT_ROUTE = '/api/bricodepot-page';
+const SESSION_ROUTE = '/api/session';
 const BRICODEPOT_COOKIES_HEADER = 'X-Bricodepot-Cookies';
 
 const BROWSER_HEADERS = {
@@ -64,7 +71,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': `Accept, Accept-Language, User-Agent, ${BRICODEPOT_COOKIES_HEADER}`,
+      'Access-Control-Allow-Headers': `Accept, Accept-Language, Authorization, User-Agent, ${BRICODEPOT_COOKIES_HEADER}`,
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
     };
@@ -72,7 +79,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405, cors);
 
-    const upstream = resolveUpstream(new URL(request.url), request);
+    const auth = await authenticate(request, env);
+    if (!auth.ok) return json({ error: auth.error }, auth.status, cors);
+
+    const url = new URL(request.url);
+    if (url.pathname === SESSION_ROUTE) return json({ email: auth.email }, 200, cors);
+
+    const upstream = resolveUpstream(url, request);
     if (!upstream) return json({ error: 'not found' }, 404, cors);
     if (upstream.error) return json({ error: upstream.error }, 400, cors);
 
