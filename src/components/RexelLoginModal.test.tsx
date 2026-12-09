@@ -163,3 +163,17 @@ describe('RexelLoginModal', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe('RexelLoginModal — bookmarklet', () => {
+  it('offers a draggable "Envoyer à prixElek" bookmarklet pointing back to this site', () => {
+    render(<RexelLoginModal {...EMPTY_PROPS} />);
+    const link = screen.getByText('Envoyer à prixElek');
+    const href = link.getAttribute('href') ?? '';
+    expect(href).toMatch(/^javascript:/);
+    expect(decodeURIComponent(href)).toContain(
+      `${window.location.href.split('#')[0]}#rexel-token=`
+    );
+    // clicking it on our own site does nothing
+    expect(fireEvent.click(link)).toBe(false);
+  });
+});

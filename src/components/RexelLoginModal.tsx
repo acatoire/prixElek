@@ -3,6 +3,7 @@
  */
 import React, { useState, useCallback, useEffect } from 'react';
 import { extractAccountId, stripBearerPrefix, type RexelCredentials } from '@/adapters/rexel';
+import { buildRexelBookmarklet } from '@/services/rexelBookmarklet';
 
 interface RexelLoginModalProps {
   currentToken: string;
@@ -83,11 +84,43 @@ export function RexelLoginModal({
           </button>
         </div>
 
-        {/* Instructions */}
+        {/* Bookmarklet */}
         <div className="px-6 pt-5 pb-0">
+          <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3 text-xs text-green-800 space-y-2">
+            <p className="font-semibold text-sm">Le plus simple : le favori</p>
+            <ol className="list-decimal list-inside space-y-0.5">
+              <li>
+                Glissez ce bouton dans votre barre de favoris :{' '}
+                <a
+                  // React refuses javascript: URLs in JSX, so the href is set on the element.
+                  ref={(el) => {
+                    el?.setAttribute('href', buildRexelBookmarklet(window.location.href));
+                  }}
+                  onClick={(e) => e.preventDefault()}
+                  draggable
+                  title="À glisser dans la barre de favoris"
+                  className="inline-block px-2 py-0.5 rounded bg-green-600 text-white font-medium cursor-grab no-underline"
+                >
+                  Envoyer à prixElek
+                </a>
+              </li>
+              <li>
+                Connectez-vous sur <strong>rexel.fr</strong>, puis cliquez sur ce favori
+              </li>
+              <li>Vous revenez ici avec le jeton à jour (à refaire quand il expire)</li>
+            </ol>
+            <p className="text-green-700">
+              La première fois, renseignez aussi l&apos;agence, le code postal et la ville
+              ci-dessous.
+            </p>
+          </div>
+        </div>
+
+        {/* Instructions */}
+        <div className="px-6 pt-3 pb-0">
           <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 text-xs text-blue-700 space-y-1">
             <p className="font-semibold text-blue-800 text-sm">
-              Comment obtenir vos identifiants :
+              À la main, ou pour trouver l&apos;agence :
             </p>
             <ol className="list-decimal list-inside space-y-0.5">
               <li>
@@ -195,7 +228,8 @@ export function RexelLoginModal({
           </div>
 
           <p className="text-xs text-gray-400">
-            Token valide environ 30 jours. Stocké uniquement dans votre navigateur (localStorage).
+            Le jeton Rexel expire vite (moins d&apos;une heure). Stocké uniquement dans votre
+            navigateur (localStorage).
           </p>
         </div>
 

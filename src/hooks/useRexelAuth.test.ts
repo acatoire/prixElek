@@ -75,3 +75,30 @@ describe('useRexelAuth', () => {
     expect(result.current.accountId).toBe('');
   });
 });
+
+describe('useRexelAuth — token handed over by the bookmarklet', () => {
+  const payload = btoa(JSON.stringify({ ERPCustomerID: { accountNumber: '555' } })).replace(
+    /=/g,
+    ''
+  );
+  const incoming = `hdr.${payload}.sig`;
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+    localStorage.clear();
+  });
+
+  it('stores the token from the URL fragment, replacing the old one, and cleans the URL', () => {
+    localStorage.setItem('prixelek_rexel_token', 'old-token');
+    localStorage.setItem('prixelek_rexel_branchId', '4413');
+    window.history.replaceState(null, '', `/#rexel-token=${encodeURIComponent(incoming)}`);
+
+    const { result } = renderHook(() => useRexelAuth());
+
+    expect(result.current.token).toBe(incoming);
+    expect(result.current.accountId).toBe('555');
+    expect(result.current.isConnected).toBe(true); // agency kept from the previous session
+    expect(localStorage.getItem('prixelek_rexel_token')).toBe(incoming);
+    expect(window.location.hash).toBe('');
+  });
+});
