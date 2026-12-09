@@ -145,6 +145,55 @@ describe('BricodepotAdapter', () => {
     });
   });
 
+  describe('page / reference match', () => {
+    const NEW_REF = 'p/3427500884041/cable-electrique-r2v-3g2-5-mm-noir-100-m-1';
+    const page = (sku: string, canonical?: string) =>
+      `<html><head>${canonical ? `<link rel="canonical" href="${canonical}">` : ''}` +
+      `<script type="application/ld+json">${JSON.stringify({
+        '@type': 'Product',
+        sku,
+        gtin13: sku,
+        offers: { '@type': 'Offer', price: 139 },
+      })}</script></head><body></body></html>`;
+
+    it('reads JSON-LD from script tags carrying extra attributes', () => {
+      const html = page('3427500884041').replace(
+        '<script type="application/ld+json">',
+        '<script type="application/ld+json" data-hid="45b5646">'
+      );
+      expect(adapter.parseHtml(html, NEW_REF).prix_ttc).toBe(139);
+    });
+
+    it('ignores the 888888 placeholder price of discontinued products', () => {
+      const html = page('3427500884041').replace('"price":139', '"price":888888');
+      expect(() => adapter.parseHtml(html, NEW_REF)).toThrow(
+        expect.objectContaining({ code: 'PARSE_ERROR' })
+      );
+    });
+
+    it('accepts a page whose barcode is the one in the reference', () => {
+      expect(adapter.parseHtml(page('3427500884041'), NEW_REF).prix_ttc).toBe(139);
+    });
+
+    it('rejects a page for another barcode instead of returning its price', () => {
+      expect(() => adapter.parseHtml(page('3170230007838'), NEW_REF)).toThrow(
+        expect.objectContaining({ code: 'NOT_FOUND' })
+      );
+    });
+
+    it('rejects a legacy reference whose page is now another product', () => {
+      const html = page('3170230007838', 'https://www.bricodepot.fr/p/3170230007838/cable-4g1-5');
+      expect(() => adapter.parseHtml(html, REF)).toThrow(
+        expect.objectContaining({ code: 'NOT_FOUND' })
+      );
+    });
+
+    it('accepts a legacy reference whose canonical URL is unchanged', () => {
+      const html = page('x', `https://www.bricodepot.fr/${REF}`);
+      expect(adapter.parseHtml(html, REF).prix_ttc).toBe(139);
+    });
+  });
+
   it('throws NOT_FOUND on HTTP 404', async () => {
     mockPage('', 404);
     await expect(adapter.getPrice(REF)).rejects.toMatchObject({

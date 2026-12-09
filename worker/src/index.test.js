@@ -63,6 +63,21 @@ describe('prixelek proxy worker', () => {
     expect(spy.mock.calls[0][1].headers.Cookie).toBeUndefined();
   });
 
+  it('forwards the current /p/<barcode>/<slug> product pages', async () => {
+    const spy = mockUpstream();
+    await call('/api/bricodepot-page?path=p%2F3427500884041%2Fcable-r2v');
+    expect(String(spy.mock.calls[0][0])).toBe(
+      'https://www.bricodepot.fr/p/3427500884041/cable-r2v'
+    );
+  });
+
+  it.each(['p/../account', 'search?q=x', 'p/1/x y'])('refuses bricodepot path %s', async (path) => {
+    const spy = mockUpstream();
+    const res = await call(`/api/bricodepot-page?path=${encodeURIComponent(path)}`);
+    expect(res.status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('refuses bricodepot paths outside catalogue/', async () => {
     const spy = mockUpstream();
     const res = await call('/api/bricodepot-page?path=%2F%2Fevil.example%2Fx');

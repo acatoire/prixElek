@@ -5,7 +5,7 @@
  * Exposes the same two routes so the app only needs a base URL:
  *
  *   GET /proxy/materielelectrique/<page>      → https://www.materielelectrique.com/<page>
- *   GET /api/bricodepot-page?path=catalogue/… → https://www.bricodepot.fr/catalogue/…
+ *   GET /api/bricodepot-page?path=p/…        → https://www.bricodepot.fr/p/…
  *
  *   GET /api/session                          → { email } of the signed-in user
  *
@@ -41,7 +41,10 @@ function resolveUpstream(url, request) {
 
   if (url.pathname === BRICODEPOT_ROUTE) {
     const path = url.searchParams.get('path') ?? '';
-    if (!path.startsWith('catalogue/')) return { error: 'invalid path' };
+    // Product pages: /p/<barcode>/<slug> (current) or /catalogue/… (legacy).
+    if (!/^(p|catalogue)\/[\w./-]+$/.test(path) || path.includes('..')) {
+      return { error: 'invalid path' };
+    }
     const cookies = request.headers.get(BRICODEPOT_COOKIES_HEADER);
     return {
       target: `https://www.bricodepot.fr/${path}`,
