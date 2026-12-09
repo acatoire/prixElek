@@ -590,7 +590,7 @@ describe('CommandeTab', () => {
     fireEvent.change(input, {
       target: { files: [new File([snapshot], 'order.json', { type: 'application/json' })] },
     });
-    expect(commande.importOrder).toHaveBeenCalledWith(snapshot);
+    expect(commande.importOrder).toHaveBeenCalledWith(snapshot, new Set(['mat-1']));
     vi.restoreAllMocks();
   });
 
@@ -998,5 +998,74 @@ describe('CommandeTab', () => {
     );
     // The Rexel column has a ref but no comparison result → renders —
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+});
+
+// ── Regression: totals comparison and tier-aware export ───────────────────────
+
+describe('CommandeTab — totals and export consistency', () => {
+  const cell = (prix_ht: number) => ({
+    status: 'success' as const,
+    data: { prix_ht, stock: 1, unite: 'pièce', fetchedAt: new Date().toISOString(), tiers: [] },
+    errorMessage: null,
+  });
+  const withRexel = (m: Material): Material => ({
+    ...m,
+    references_fournisseurs: { ...m.references_fournisseurs, rexel: 'RX' },
+  });
+
+  it('does not flag a supplier with missing prices as the best total', () => {
+    // ME prices both items (12 €); Rexel only one (5 €) — its smaller total is partial
+    const prices: PriceMatrix = {
+      'mat-1': { materielelectrique: cell(10), rexel: cell(5) },
+      'mat-2': { materielelectrique: cell(2) },
+    };
+    render(
+      <CommandeTab
+        materials={[withRexel(MAT), withRexel(MAT2)]}
+        prices={prices}
+        commande={makeCommande(['mat-1', 'mat-2'], { 'mat-1': 1, 'mat-2': 1 })}
+        scanning={false}
+        onScan={vi.fn()}
+        onStop={vi.fn()}
+      />
+    );
+    const totals = Array.from(document.querySelectorAll('tfoot td'));
+    const rexelTotal = totals.find((td) => td.textContent?.includes('prix partiels'));
+    expect(rexelTotal).toBeDefined();
+    expect(rexelTotal!.querySelector('.text-green-600')).toBeNull();
+    // No "+x €" diff in the totals row either: the totals are not comparable
+    expect(totals.some((td) => td.querySelector('.text-red-300'))).toBe(false);
+  });
+
+  it('applies the quantity tier in the exported order file', async () => {
+    let exported: Blob | undefined;
+    const realCreate = document.createElement.bind(document);
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+      exported = b as Blob;
+      return 'blob:fake';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+      tag === 'a'
+        ? ({ href: '', download: '', click: vi.fn() } as unknown as HTMLElement)
+        : realCreate(tag)
+    );
+    render(
+      <CommandeTab
+        materials={[MAT]}
+        prices={TIERED_PRICES}
+        commande={makeCommande(['mat-1'], { 'mat-1': 20 })}
+        scanning={false}
+        onScan={vi.fn()}
+        onStop={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByTitle(/Exporter la commande Matériel/));
+    const text = (await exported!.text()).replace(/\s/g, ' ');
+    // 20 × 1,1333 = 22,67 € (tier), not 20 × 1,2083 = 24,17 € (base)
+    expect(text).toContain('22,67');
+    expect(text).not.toContain('24,17');
+    vi.restoreAllMocks();
   });
 });

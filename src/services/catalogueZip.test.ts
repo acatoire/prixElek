@@ -187,3 +187,37 @@ describe('importCatalogueFromJson', () => {
     expect(() => importCatalogueFromJson(toBuffer({ not: 'array' }))).toThrow(/tableau/);
   });
 });
+
+// ── Import validation and source-file tracking ────────────────────────────────
+
+describe('import validation', () => {
+  const toBuffer = (value: unknown): ArrayBuffer =>
+    new TextEncoder().encode(JSON.stringify(value)).buffer as ArrayBuffer;
+
+  it('tags each zip entry with the stem of the file it came from', () => {
+    const buf = makeZipBuffer({
+      'catalogue.prises.json': [{ ...MAT_A, _sourceFile: undefined }],
+      'catalogue.cables.json': [MAT_NO_SOURCE],
+    });
+    const byId = Object.fromEntries(importCatalogueFromZip(buf).map((m) => [m.id, m._sourceFile]));
+    expect(byId).toEqual({ 'mat-a': 'catalogue.prises', 'mat-c': 'catalogue.cables' });
+  });
+
+  it('rejects entries without id or nom', () => {
+    expect(() => importCatalogueFromJson(toBuffer([{ nom: 'no id' }]))).toThrow(/"id" et un "nom"/);
+    expect(() => importCatalogueFromJson(toBuffer([{ id: 'x' }]))).toThrow(/"id" et un "nom"/);
+    expect(() => importCatalogueFromJson(toBuffer([null]))).toThrow(/"id" et un "nom"/);
+    expect(() => importCatalogueFromZip(makeZipBuffer({ 'catalogue.x.json': [{}] }))).toThrow(
+      /catalogue\.x\.json/
+    );
+  });
+
+  it('fills missing optional fields so the UI never reads undefined', () => {
+    const [m] = importCatalogueFromJson(toBuffer([{ id: 'x', nom: 'X' }]));
+    expect(m).toMatchObject({ marque: '', categorie: '', references_fournisseurs: {} });
+    const [n] = importCatalogueFromJson(
+      toBuffer([{ id: 'y', nom: 'Y', references_fournisseurs: ['bad'] }])
+    );
+    expect(n.references_fournisseurs).toEqual({});
+  });
+});

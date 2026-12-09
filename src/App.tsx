@@ -15,7 +15,7 @@ import { EditMaterialModal } from '@/components/EditMaterialModal';
 import { AddFromUrlModal } from '@/components/AddFromUrlModal';
 import { RexelLoginModal } from '@/components/RexelLoginModal';
 import { BricodepotLoginModal } from '@/components/BricodepotLoginModal';
-import type { Material, Catalog } from '@/types/material';
+import type { Material } from '@/types/material';
 
 type Tab = 'catalogue' | 'commande';
 
@@ -93,7 +93,7 @@ export function App(): React.ReactElement {
 
   const toolbar = (
     <CatalogueToolbar
-      onImport={(items: Catalog) => importCatalogue(items)}
+      onImport={importCatalogue}
       onExport={exportCatalogue}
       onAddFromUrl={() => setShowAddModal(true)}
     />

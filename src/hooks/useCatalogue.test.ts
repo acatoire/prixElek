@@ -265,3 +265,44 @@ describe('buildMaterialFromExtracted', () => {
     expect(m.references_fournisseurs.materielelectrique).toBeNull();
   });
 });
+
+// ── Regression: import keeps source files, addMaterial result is reliable ─────
+
+describe('useCatalogue — import and add consistency', () => {
+  it('importCatalogue keeps the _sourceFile provided by the import', () => {
+    const { result } = renderHook(() => useCatalogue());
+    act(() => {
+      result.current.importCatalogue([
+        {
+          id: 'a',
+          nom: 'A',
+          marque: '',
+          categorie: 'C',
+          references_fournisseurs: {},
+          _sourceFile: 'catalogue.cables',
+        },
+        { id: 'b', nom: 'B', marque: '', categorie: 'C', references_fournisseurs: {} },
+      ]);
+    });
+    expect(result.current.catalogueFiles).toEqual(['catalogue.cables', 'catalogue.import']);
+  });
+
+  it('addMaterial reports true for every new item added in the same batch', () => {
+    const { result } = renderHook(() => useCatalogue());
+    const mk = (id: string): Material => ({
+      id,
+      nom: id,
+      marque: '',
+      categorie: 'C',
+      references_fournisseurs: {},
+    });
+    const results: boolean[] = [];
+    act(() => {
+      results.push(result.current.addMaterial(mk('n1')));
+      results.push(result.current.addMaterial(mk('n2')));
+    });
+    expect(results).toEqual([true, true]);
+    expect(result.current.materials.map((m) => m.id)).toEqual(['seed-1', 'n1', 'n2']);
+    expect(result.current.lastModifiedAt).not.toBeNull();
+  });
+});

@@ -47,7 +47,13 @@ export function AddFromUrlModal({
   const handleFetch = useCallback(async () => {
     const trimmed = url.trim();
     if (!trimmed) return;
-    if (!trimmed.includes('materielelectrique.com')) {
+    let parsed: URL | null = null;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      // not a URL — handled below
+    }
+    if (!parsed || parsed.hostname.replace(/^www\./, '') !== 'materielelectrique.com') {
       setErrorMsg('Seules les URLs materielelectrique.com sont supportées pour le moment.');
       setStep('error');
       return;
@@ -58,10 +64,7 @@ export function AddFromUrlModal({
 
     try {
       // Route through the Vite proxy to avoid CORS
-      const proxyPath = trimmed.replace(
-        'https://www.materielelectrique.com',
-        '/proxy/materielelectrique'
-      );
+      const proxyPath = `/proxy/materielelectrique${parsed.pathname}${parsed.search}`;
       const res = await fetch(proxyPath, {
         headers: { Accept: 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' },
       });

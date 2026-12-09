@@ -366,3 +366,16 @@ describe('usePriceScan', () => {
     original.forEach((s) => suppliersMod.SUPPLIERS.push(s));
   });
 });
+
+// ── Regression: a throw during the scan must not leave scanning=true ──────────
+
+describe('usePriceScan — failure safety', () => {
+  it('resets scanning when a material makes the scan throw', async () => {
+    const broken = { id: 'broken', nom: 'Broken' } as unknown as Material;
+    const { result } = renderHook(() => usePriceScan());
+    await act(async () => {
+      await result.current.startScan([broken]).catch(() => undefined);
+    });
+    expect(result.current.scanning).toBe(false);
+  });
+});

@@ -23,8 +23,11 @@ export interface UseCommandeReturn {
   removeItem: (id: string) => void;
   /** Download the current order as JSON */
   exportOrder: () => void;
-  /** Load a previously exported order JSON (merges into current selection) */
-  importOrder: (json: string) => void;
+  /**
+   * Load a previously exported order JSON (replaces the current selection).
+   * When knownIds is given, lines for materials absent from the catalogue are dropped.
+   */
+  importOrder: (json: string, knownIds?: ReadonlySet<string>) => void;
 }
 
 export function useCommande(): UseCommandeReturn {
@@ -96,13 +99,22 @@ export function useCommande(): UseCommandeReturn {
     URL.revokeObjectURL(url);
   }, [selectedIds, quantities]);
 
-  const importOrder = useCallback((json: string) => {
-    const snapshot = JSON.parse(json) as CommandeSnapshot;
-    if (!Array.isArray(snapshot.lines)) throw new Error('Format de commande invalide.');
-    setSelectedIds(new Set(snapshot.lines.map((l) => l.materialId)));
-    setQuantities(
-      Object.fromEntries(snapshot.lines.map((l) => [l.materialId, Math.max(1, l.quantity)]))
-    );
+  const importOrder = useCallback((json: string, knownIds?: ReadonlySet<string>) => {
+    const snapshot = JSON.parse(json) as Partial<CommandeSnapshot> | null;
+    if (!Array.isArray(snapshot?.lines)) throw new Error('Format de commande invalide.');
+    const lines = (snapshot.lines as unknown[])
+      .map((raw) => (raw ?? {}) as Record<string, unknown>)
+      .filter(
+        (l): l is { materialId: string; quantity: unknown } =>
+          typeof l.materialId === 'string' && (!knownIds || knownIds.has(l.materialId))
+      )
+      .map((l) => ({
+        materialId: l.materialId,
+        // Missing or non-numeric quantities fall back to 1
+        quantity: Math.max(1, Math.floor(Number(l.quantity)) || 1),
+      }));
+    setSelectedIds(new Set(lines.map((l) => l.materialId)));
+    setQuantities(Object.fromEntries(lines.map((l) => [l.materialId, l.quantity])));
   }, []);
 
   return {

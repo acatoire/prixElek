@@ -221,6 +221,27 @@ describe('BricodepotAdapter', () => {
     delete (globalThis as Record<string, unknown>).window;
   });
 
+  it('sends pasted cookies to the page endpoint in a custom header (browser env)', async () => {
+    (globalThis as Record<string, unknown>).window = {};
+    const axiosMod = await import('axios');
+    const getSpy = vi.spyOn(axiosMod.default, 'get').mockResolvedValue({
+      data: makeHtml({ price: 99.0 }),
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    });
+    const opts = { delayBetweenRequestsMs: 0, requestTimeoutMs: 5_000 };
+    await new BricodepotAdapter({ ...opts, cookies: 'JSESSIONID=abc123' }).getPrice(REF);
+    await new BricodepotAdapter(opts).getPrice(REF);
+    expect(getSpy.mock.calls[0][1]?.headers).toEqual({
+      'X-Bricodepot-Cookies': 'JSESSIONID=abc123',
+    });
+    expect(getSpy.mock.calls[1][1]?.headers).toEqual({});
+    getSpy.mockRestore();
+    delete (globalThis as Record<string, unknown>).window;
+  });
+
   it('injects Cookie header in Node when cookies are provided', async () => {
     const adapterWithCookies = new BricodepotAdapter({
       delayBetweenRequestsMs: 0,

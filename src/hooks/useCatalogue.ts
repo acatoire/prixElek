@@ -10,7 +10,7 @@
 import { useState, useCallback } from 'react';
 import type { Material } from '@/types/material';
 import { loadAllMaterialsWithSource } from '@/services/CatalogService';
-import { exportCatalogueAsZip } from '@/services/catalogueZip';
+import { exportCatalogueAsZip, type ImportedMaterial } from '@/services/catalogueZip';
 
 function slugify(text: string): string {
   return text
@@ -33,7 +33,8 @@ export interface UseCatalogueReturn {
   catalogueFiles: string[];
   /** Map of file stem → sorted unique category labels found in that file */
   fileCategories: Map<string, string[]>;
-  importCatalogue: (items: Material[]) => void;
+  /** Replace the catalogue. Items keep their _sourceFile when the import provides one. */
+  importCatalogue: (items: ImportedMaterial[]) => void;
   /** Add a material. Pass targetFile to pin it to a specific catalogue stem. */
   addMaterial: (item: Material, targetFile?: string) => boolean;
   updateMaterial: (item: Material) => void;
@@ -66,26 +67,31 @@ export function useCatalogue(): UseCatalogueReturn {
     fileCategories.set(stem, cats.sort());
   }
 
-  const importCatalogue = useCallback((items: Material[]) => {
-    setMaterialsWithSource(items.map((m) => ({ ...m, _sourceFile: 'catalogue.import' })));
+  const importCatalogue = useCallback((items: ImportedMaterial[]) => {
+    setMaterialsWithSource(
+      items.map((m) => ({ ...m, _sourceFile: m._sourceFile ?? 'catalogue.import' }))
+    );
     // Import counts as "in sync" — reset so reminder doesn't fire immediately
     const now = Date.now();
     setLastExportedAt(now);
     setLastModifiedAt(null);
   }, []);
 
-  const addMaterial = useCallback((item: Material, targetFile?: string): boolean => {
-    let added = false;
-    setMaterialsWithSource((prev) => {
-      if (prev.some((m) => m.id === item.id)) return prev;
-      added = true;
+  const addMaterial = useCallback(
+    (item: Material, targetFile?: string): boolean => {
+      // Decide from the rendered state, not inside the updater: React may run
+      // updaters after this function has returned.
+      if (materialsWithSource.some((m) => m.id === item.id)) return false;
       const stem =
         targetFile ?? `catalogue.${slugify(item.categorie || item.nom).slice(0, 40) || 'divers'}`;
-      return [...prev, { ...item, _sourceFile: stem }];
-    });
-    if (added) setLastModifiedAt(Date.now());
-    return added;
-  }, []);
+      setMaterialsWithSource((prev) =>
+        prev.some((m) => m.id === item.id) ? prev : [...prev, { ...item, _sourceFile: stem }]
+      );
+      setLastModifiedAt(Date.now());
+      return true;
+    },
+    [materialsWithSource]
+  );
 
   const updateMaterial = useCallback((item: Material) => {
     setMaterialsWithSource((prev) =>
