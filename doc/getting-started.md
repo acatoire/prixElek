@@ -37,11 +37,11 @@ the checks CI enforces. Coverage thresholds are set in `vitest.config.ts`.
 
 ## Supplier sessions
 
-| Supplier            | What you need                                                      |
-| ------------------- | ------------------------------------------------------------------ |
-| Matériel Électrique | Nothing, prices are public                                         |
-| Rexel               | Your session token, pasted in the app through the Rexel button     |
-| Brico Dépôt         | Your session cookies, pasted in the app through the cookies button |
+| Supplier            | What you need                                                     |
+| ------------------- | ----------------------------------------------------------------- |
+| Matériel Électrique | Nothing, prices are public                                        |
+| Rexel               | Your session token, sent with the bookmarklet in the Rexel window |
+| Brico Dépôt         | Usually nothing; session cookies only if its firewall blocks you  |
 
 Tokens and cookies stay in your browser's local storage. They are never written
 to the repository. How to get them is described in [smoke-tests.md](smoke-tests.md#credentials).
@@ -60,7 +60,7 @@ Each entry looks like this:
   "references_fournisseurs": {
     "materielelectrique": "fil-electrique-rigide-...-p-686448",
     "rexel": "71487492",
-    "bricodepot": "catalogue/cable-electrique-r2v-3g25-mm-noir-100-m/prod10739"
+    "bricodepot": "p/3427500884041/cable-electrique-r2v-3g2-5-mm-noir-100-m-1"
   }
 }
 ```
