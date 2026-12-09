@@ -4,10 +4,12 @@
  * Manages the Rexel Bearer token and branch ID.
  * - Persisted in localStorage so it survives page reloads.
  * - Exposes the token, branchId, a setter, and a clear function.
+ * - Picks up a fresh token passed in the URL fragment by the bookmarklet.
  */
 
 import { useState, useCallback } from 'react';
 import { extractAccountId, stripBearerPrefix, type RexelCredentials } from '@/adapters/rexel';
+import { consumeRexelTokenFromUrl } from '@/services/rexelBookmarklet';
 
 const STORAGE_KEY_TOKEN = 'prixelek_rexel_token';
 const STORAGE_KEY_BRANCH = 'prixelek_rexel_branchId';
@@ -26,7 +28,12 @@ export interface UseRexelAuthReturn {
 }
 
 export function useRexelAuth(): UseRexelAuthReturn {
-  const [token, setToken] = useState<string>(() => localStorage.getItem(STORAGE_KEY_TOKEN) ?? '');
+  const [token, setToken] = useState<string>(() => {
+    // A token handed over by the "Envoyer à prixElek" bookmarklet replaces the stored one.
+    const incoming = consumeRexelTokenFromUrl();
+    if (incoming) localStorage.setItem(STORAGE_KEY_TOKEN, incoming);
+    return localStorage.getItem(STORAGE_KEY_TOKEN) ?? '';
+  });
   const [branchId, setBranchId] = useState<string>(
     () => localStorage.getItem(STORAGE_KEY_BRANCH) ?? ''
   );
