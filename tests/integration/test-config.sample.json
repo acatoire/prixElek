@@ -1,6 +1,6 @@
 {
   "_comment": "Copy this file to test-config.json and fill in real credentials. test-config.json is gitignored — NEVER commit it.",
-  "_doc": "See README-SCRAPING.md for instructions on how to obtain each credential.",
+  "_doc": "See doc/smoke-tests.md for instructions on how to obtain each credential.",
 
   "rexel": {
     "_comment": "JWT obtained from DevTools → Network → any /api/v3/ request → Authorization header (strip 'Bearer ').",
@@ -14,7 +14,7 @@
   },
 
   "bricodepot": {
-    "_comment": "Cookies expire after a few hours — see README-SCRAPING.md §Bricodepot. Use the 🍪 button in the prixElek UI to refresh.",
+    "_comment": "Cookies expire after a few hours — see doc/smoke-tests.md §Bricodepot. Use the 🍪 button in the prixElek UI to refresh.",
     "cookies": "JSESSIONID=…; DYN_USER_ID=…; f5avr…=…",
     "pageSlug": "p/3427500884041/cable-electrique-r2v-3g2-5-mm-noir-100-m-1",
     "expectedPriceMin": 80,

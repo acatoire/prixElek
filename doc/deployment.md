@@ -1,4 +1,4 @@
-# How to deploy new version
+# Deployment
 
 ## Build for Production
 
@@ -19,7 +19,6 @@ To deploy you need to have push `dist/` to your branch and got it merged on the 
 Create a new release on GitHub.
 └── The release will trigger the rebase-prod workflow that will merge the main branch into the production branch
 └──This will trigger the web-deploy workflow that will deploy it to production using ftp.
-
 
 ## Production proxy (Cloudflare Worker)
 
@@ -42,6 +41,7 @@ Cloudflare Worker in `worker/` exposes the same two routes:
    ```
 
    Wrangler prints the worker URL, e.g. `https://prixelek-proxy.<account>.workers.dev`.
+
 3. In the GitHub repository settings, add an Actions **variable** (not a secret)
    named `VITE_PROXY_BASE_URL` with that URL. The deploy workflow passes it to
    the build.

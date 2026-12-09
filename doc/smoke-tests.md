@@ -1,4 +1,4 @@
-# README-SCRAPING — Adapter Smoke Tests
+# Adapter smoke tests
 
 Non-regression smoke tests that hit **live supplier endpoints** with real credentials to verify scraping still works.
 One test per adapter, one known product per supplier — predictable price range checked every run.
@@ -22,7 +22,7 @@ Expected output (all three suppliers configured):
 
 ```
 ✅  Rexel  SKU:70569480  →  21.05 € HT  (stock: En stock)
-✅  Bricodepot  "catalogue/cable-electrique-…/prod10739"  →  195.00 € HT  /  234.00 € TTC  (stock: En stock)
+✅  Bricodepot  "p/3427500884041/cable-…"  →  115.83 € HT  /  139.00 € TTC  (stock: En stock)
 ✅  MaterielElectrique  LEG067128  →  18.64 € HT  /  22.37 € TTC  (stock: En stock)
 ```
 
@@ -77,7 +77,7 @@ The test runner prints a reminder with these steps every time the Bricodepot sui
 The `pageSlug` is the URL path of a product on bricodepot.fr (without the domain), e.g.:
 
 ```
-catalogue/cable-electrique-r2v-3g25-mm-noir-100-m/prod10739
+p/3427500884041/cable-electrique-r2v-3g2-5-mm-noir-100-m-1
 ```
 
 ---
